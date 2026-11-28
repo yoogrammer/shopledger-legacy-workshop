@@ -403,20 +403,34 @@ function loadGstReconciliation() {
         ? '<span class="status-pill completed">Matched</span>'
         : '<span class="status-pill cancelled">Mismatch</span>';
 
+      var differences = [];
+      var hasLedgerSubtotal = Number.isFinite(r.ledgerSubtotal);
+      var hasInvoiceSubtotal = Number.isFinite(r.invoiceSubtotal);
+      var hasLedgerTax = Number.isFinite(r.ledgerTax);
+      var hasInvoiceTax = Number.isFinite(r.invoiceTax);
+      var subtotalDelta = hasLedgerSubtotal && hasInvoiceSubtotal
+        ? Number((r.invoiceSubtotal - r.ledgerSubtotal).toFixed(2)) : 0;
+      var gstDelta = hasLedgerTax && hasInvoiceTax
+        ? Number((r.invoiceTax - r.ledgerTax).toFixed(2)) : 0;
+      if (subtotalDelta) differences.push('Subtotal Δ ' + (subtotalDelta > 0 ? '+' : '') + fmtMoney(subtotalDelta));
+      if (gstDelta) differences.push('GST Δ ' + (gstDelta > 0 ? '+' : '') + fmtMoney(gstDelta));
+      if (differences.length) badge += '<br><small>' + differences.join('<br>') + '</small>';
+
       var deltaStr = (r.delta > 0 ? '+' : '') + fmtMoney(r.delta);
-      var deltaStyle = r.matched ? 'color:#15803d' : 'color:#b91c1c;font-weight:700';
+      var deltaStyle = r.delta ? 'color:#b91c1c;font-weight:700' : 'color:#15803d';
 
       html += '<tr>' +
         '<td><a class="btn-link" href="/orders/' + r.orderId + '/invoice" target="_blank">#' + r.orderId + ' &nearr;</a></td>' +
         '<td>' + r.date + '</td>' +
         '<td>' + r.customer + '</td>' +
         '<td>' + (r.coupon ? '<span class="gst-badge">' + r.coupon + '</span>' : '-') + '</td>' +
-        '<td class="r">' + fmtMoney(r.ledgerSubtotal) + '</td>' +
+        '<td class="r">' + (hasLedgerSubtotal ? fmtMoney(r.ledgerSubtotal) : 'N/A') + '</td>' +
+        '<td class="r">' + (hasInvoiceSubtotal ? fmtMoney(r.invoiceSubtotal) : 'N/A') + '</td>' +
         '<td class="r">-' + fmtMoney(r.ledgerDiscount) + '</td>' +
-        '<td class="r">' + fmtMoney(r.ledgerTax) + '</td>' +
+        '<td class="r">' + (hasLedgerTax ? fmtMoney(r.ledgerTax) : 'N/A') + '</td>' +
         '<td class="r"><strong>' + fmtMoney(r.ledgerTotal) + '</strong></td>' +
         '<td class="r">-' + fmtMoney(r.invoiceDiscount) + '</td>' +
-        '<td class="r">' + fmtMoney(r.invoiceTax) + '</td>' +
+        '<td class="r">' + (hasInvoiceTax ? fmtMoney(r.invoiceTax) : 'N/A') + '</td>' +
         '<td class="r"><strong>' + fmtMoney(r.invoiceTotal) + '</strong></td>' +
         '<td class="r" style="' + deltaStyle + '">' + deltaStr + '</td>' +
         '<td>' + badge + '</td>' +
